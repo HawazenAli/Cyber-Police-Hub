@@ -1,0 +1,7 @@
+cph.db
+uploads/
+__pycache__/
+venv/
+bin/
+obj/
+node_modules/
