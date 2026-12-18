@@ -1,0 +1,17 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace CPH.Api.Models;
+
+public partial class ChatScreenshot
+{
+    public string ScreenshotId { get; set; } = null!;
+
+    public string? ReportId { get; set; }
+
+    public string? FilePath { get; set; }
+
+    public string? ExtractedText { get; set; }
+
+    public virtual Report? Report { get; set; }
+}
