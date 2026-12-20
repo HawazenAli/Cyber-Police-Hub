@@ -1,1 +1,71 @@
-<p>admin works!</p>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="assets/images/Logo.png" alt="الشعار">
+    <h1>الإدارة</h1>
+  </div>
+
+  <button type="button" class="theme-toggle" (click)="toggleTheme()" style="margin-bottom: 16px; width: 100%;">
+    <span>{{ isDarkMode ? '☀️' : '🌙' }}</span>
+    <span>{{ isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن' }}</span>
+  </button>
+
+  <nav class="sidebar-nav">
+    <a routerLink="/investigator">البلاغات</a>
+    <a routerLink="/admin" class="active">الإدارة</a>
+    <a routerLink="/analysis">حالة النموذج والتحليل</a>
+    <a href="#" (click)="logout($event)">تسجيل الخروج</a>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <div class="card">
+    <h2>إدارة البلاغات</h2>
+
+    <div *ngIf="alertMessage" class="alert" style="color: #10b981; margin-bottom: 12px; font-weight: bold;">
+      {{ alertMessage }}
+    </div>
+
+    <div class="form-row">
+      <label>اختر البلاغ</label>
+      <select [(ngModel)]="selectedReportId" (change)="onSelectReport()">
+        <option value="">-- اختر --</option>
+        <option *ngFor="let rep of reports" [value]="rep.reportId">
+          {{ rep.reportType }} - {{ rep.description | slice:0:45 }}... ({{ rep.status || 'قيد الانتظار' }})
+        </option>
+      </select>
+    </div>
+
+    <div *ngIf="selectedReportId">
+      <div class="form-row">
+        <label>حالة البلاغ</label>
+        <select [(ngModel)]="formData.status">
+          <option value="قيد الانتظار">قيد الانتظار</option>
+          <option value="تحت التحقيق">تحت التحقيق</option>
+          <option value="منتهي">منتهي</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label>مرحلة القضية</label>
+        <input type="text" [(ngModel)]="formData.caseStage" placeholder="مثال: التحقق من الهوية">
+      </div>
+
+      <div class="form-row">
+        <label>ملاحظات تحقيق</label>
+        <textarea [(ngModel)]="formData.notes" rows="4" placeholder="أضف ملاحظات..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <label>المحقق</label>
+        <select [(ngModel)]="formData.investigatorId">
+          <option value="">-- تعيين محقق --</option>
+          <option *ngFor="let inv of investigators" [value]="inv.userId">
+            {{ inv.fullName }} ({{ inv.email }})
+          </option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary" (click)="saveChanges()">حفظ التحديثات</button>
+    </div>
+  </div>
+</main>

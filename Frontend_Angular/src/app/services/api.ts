@@ -6,28 +6,51 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class ApiService {
-  // رابط سيرفر الباك إند ASP.NET Core
   private baseUrl = 'http://localhost:5179/api';
 
   constructor(private http: HttpClient) { }
 
-  // 1. تسجيل الدخول
   login(credentials: { email: string; password: string }): Observable<any> {
-    return this.http.post(`${this.baseUrl}/Auth/login`, credentials);
+    return this.http.post(this.baseUrl + '/Auth/login', credentials);
   }
 
-  // 2. إنشاء حساب جديد
   register(userData: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/Auth/register`, userData);
+    return this.http.post(this.baseUrl + '/Auth/register', userData);
   }
 
-  // 3. جلب جميع البلاغات
   getReports(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/Reports`);
+    return this.http.get<any[]>(this.baseUrl + '/Reports');
   }
 
-  // 4. إرسال بلاغ جديد
   createReport(reportData: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}/Reports`, reportData);
+    return this.http.post(this.baseUrl + '/Reports', reportData);
+  }
+
+  updateReportStatus(reportId: string, newStatus: string): Observable<any> {
+    return this.http.put(this.baseUrl + '/Reports/' + reportId + '/status', { status: newStatus });
+  }
+
+  updateReportAdmin(reportId: string, data: any): Observable<any> {
+    return this.http.put(this.baseUrl + '/Reports/' + reportId + '/admin', data);
+  }
+
+  getMessages(reportId: string): Observable<any[]> {
+    return this.http.get<any[]>(this.baseUrl + '/Messages/' + reportId);
+  }
+
+  sendMessage(msgData: { reportId: string; senderId: string; messageText: string }): Observable<any> {
+    return this.http.post(this.baseUrl + '/Messages', msgData);
+  }
+
+  getInvestigators(): Observable<any[]> {
+    return this.http.get<any[]>(this.baseUrl + '/Analysis/investigators');
+  }
+
+  getAnalyses(): Observable<any[]> {
+    return this.http.get<any[]>(this.baseUrl + '/Analysis');
+  }
+
+  saveAnalysis(data: any): Observable<any> {
+    return this.http.post(this.baseUrl + '/Analysis', data);
   }
 }

@@ -1,1 +1,117 @@
-<p>investigator works!</p>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="assets/images/Logo.png" alt="الشعار">
+    <h1>لوحة المحقق</h1>
+    <p *ngIf="user" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">المحقق: {{ user.fullName }}</p>
+  </div>
+
+  <button type="button" class="theme-toggle" (click)="toggleTheme()" style="margin-bottom: 16px; width: 100%;">
+    <span>{{ isDarkMode ? '☀️' : '🌙' }}</span>
+    <span>{{ isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن' }}</span>
+  </button>
+
+  <nav class="sidebar-nav">
+    <a routerLink="/investigator" class="active">البلاغات</a>
+    <a routerLink="/chat">التواصل</a>
+    <a routerLink="/admin">الإدارة</a>
+    <a routerLink="/analysis">حالة النموذج والتحليل</a>
+    <a href="#" (click)="logout($event)">تسجيل الخروج</a>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <div class="stats-cards">
+    <div class="stat-card" (click)="setFilter('all', true)" style="cursor: pointer;">
+      <span class="stat-value">{{ statTotal }}</span>
+      <span class="stat-label">إجمالي البلاغات</span>
+    </div>
+    <div class="stat-card" (click)="setFilter('new', true)" style="cursor: pointer; border-top: 4px solid #ef4444;">
+      <span class="stat-value" style="color: #ef4444;">{{ statNew }}</span>
+      <span class="stat-label">جديد / قيد الانتظار</span>
+    </div>
+    <div class="stat-card" (click)="setFilter('investigating', true)" style="cursor: pointer; border-top: 4px solid #f59e0b;">
+      <span class="stat-value" style="color: #f59e0b;">{{ statInvestigating }}</span>
+      <span class="stat-label">تحت التحقيق</span>
+    </div>
+    <div class="stat-card" (click)="setFilter('solved', true)" style="cursor: pointer; border-top: 4px solid #10b981;">
+      <span class="stat-value" style="color: #10b981;">{{ statDone }}</span>
+      <span class="stat-label">منتهي</span>
+    </div>
+  </div>
+
+  <div class="card dashboard-header" id="reportsSection">
+    <h2>البلاغات</h2>
+    <p class="dashboard-desc">عرض شبيه بالشات - جديد، قديم، محلول أو لا</p>
+
+    <div class="dashboard-toolbar">
+      <div class="search-box">
+        <input type="text" [(ngModel)]="searchQuery" (input)="applyFilters()" placeholder="بحث في البلاغات...">
+      </div>
+      <div class="filter-tabs">
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'all'" (click)="setFilter('all')">الكل</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'new'" (click)="setFilter('new')">جديد</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'investigating'" (click)="setFilter('investigating')">تحت التحليل</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'solved'" (click)="setFilter('solved')">محلول / منتهي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reports-chat-view">
+    <div *ngIf="filteredReports.length === 0" class="card" style="text-align: center; color: var(--text-secondary);">
+      لا توجد بلاغات مطابقة للبحث أو الفلتر الحالي.
+    </div>
+
+    <div *ngFor="let rep of filteredReports" class="card report-card-item" [ngClass]="getStatusClass(rep.status)">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <strong style="font-size: 1.1rem; color: var(--tech-blue);">{{ rep.reportType }}</strong>
+          <span class="prio-badge" [ngClass]="getPriorityClass(rep)">{{ getPriorityLabel(rep) }}</span>
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">{{ rep.residencyInfo }}</span>
+        </div>
+
+        <span class="status-pill" [ngClass]="getStatusClass(rep.status)">
+          {{ rep.status || 'قيد الانتظار' }}
+        </span>
+      </div>
+
+      <p style="margin-bottom: 10px; line-height: 1.6;">{{ rep.description }}</p>
+
+      <div style="display: flex; gap: 16px; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 14px; flex-wrap: wrap;">
+        <span *ngIf="rep.financialAmount > 0">💰 المبلغ: <strong>{{ rep.financialAmount }} ريال</strong></span>
+        <span *ngIf="rep.notes">🔗 حساب/رابط المبتز: <strong>{{ rep.notes }}</strong></span>
+      </div>
+
+      <div style="display: flex; gap: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-red" [class.is-active]="!rep.status || rep.status === 'قيد الانتظار'" (click)="changeStatus(rep, 'قيد الانتظار')">قيد الانتظار</button>
+        <button type="button" class="btn btn-yellow" [class.is-active]="rep.status === 'تحت التحقيق'" (click)="changeStatus(rep, 'تحت التحقيق')">بدء التحقيق</button>
+        <button type="button" class="btn btn-green" [class.is-active]="rep.status === 'منتهي'" (click)="changeStatus(rep, 'منتهي')">إغلاق البلاغ (منتهي)</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+  .report-card-item { margin-bottom: 14px; transition: all 0.25s ease; }
+  .report-card-item.status-new { border-right: 6px solid #ef4444 !important; }
+  .report-card-item.status-investigating { border-right: 6px solid #f59e0b !important; }
+  .report-card-item.status-done { border-right: 6px solid #10b981 !important; }
+
+  .status-pill { padding: 5px 14px; border-radius: 8px; color: #fff !important; font-weight: bold; }
+  .status-pill.status-new { background-color: #ef4444 !important; }
+  .status-pill.status-investigating { background-color: #f59e0b !important; color: #000 !important; }
+  .status-pill.status-done { background-color: #10b981 !important; }
+
+  .prio-badge { padding: 3px 10px; border-radius: 6px; color: #fff !important; font-size: 0.8rem; font-weight: bold; }
+  .prio-high { background-color: #dc2626 !important; }
+  .prio-med { background-color: #d97706 !important; }
+  .prio-low { background-color: #2563eb !important; }
+
+  .btn-red { border: 1px solid #ef4444 !important; color: #ef4444 !important; background: transparent !important; }
+  .btn-red.is-active { background: #ef4444 !important; color: #fff !important; }
+
+  .btn-yellow { border: 1px solid #f59e0b !important; color: #f59e0b !important; background: transparent !important; }
+  .btn-yellow.is-active { background: #f59e0b !important; color: #000 !important; }
+
+  .btn-green { border: 1px solid #10b981 !important; color: #10b981 !important; background: transparent !important; }
+  .btn-green.is-active { background: #10b981 !important; color: #fff !important; }
+</style>

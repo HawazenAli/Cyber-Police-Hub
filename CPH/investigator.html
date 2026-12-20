@@ -1,86 +1,124 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <title>لوحة المحقق – المُخبر الرقمي الذكي</title>
-  <link rel="stylesheet" href="static/css/style.css">
-</head>
-<body>
-  <button class="mobile-menu-btn" id="sidebarToggle" aria-label="القائمة"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
-  <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
-  <aside class="sidebar">
-    <div class="sidebar-logo">
-      <img src="assets/images/Logo.png" alt="الشعار">
-      <h1>لوحة المحقق</h1>
-    </div>
-    <button class="theme-toggle" id="themeToggle">
-      <span id="themeIcon"></span>
-      <span id="themeLabel">الوضع الداكن</span>
-    </button>
-    <div class="sidebar-notif">
-      <button type="button" class="notif-bell" id="notifBell" aria-label="الإشعارات"><i class="fa-solid fa-bell" aria-hidden="true"></i><span id="notifBadge" class="notif-badge hidden">0</span></button>
-      <div id="notifPanel" class="notif-panel hidden">
-        <div class="notif-panel-head">
-          <span>الإشعارات</span>
-          <button type="button" class="notif-mark-all" id="notifMarkAll">تعليم الكل كمقروء</button>
-        </div>
-        <div id="notifList" class="notif-list"></div>
-      </div>
-    </div>
-    <nav class="sidebar-nav">
-      <a href="investigator.html" class="active">البلاغات</a>
-      <a href="chat.html">التواصل</a>
-      <a href="admin.html">الإدارة</a>
-      <a href="model-status.html">حالة النموذج</a>
-      <a href="about.html">نبذة عن المشروع</a>
-      <a href="#" id="logout">تسجيل الخروج</a>
-    </nav>
-  </aside>
-  <main class="main-content">
-    <div class="stats-cards">
-      <div class="stat-card">
-        <span class="stat-value" id="statTotal">0</span>
-        <span class="stat-label">إجمالي البلاغات</span>
-      </div>
-      <div class="stat-card stat-new">
-        <span class="stat-value" id="statNew">0</span>
-        <span class="stat-label">جديد</span>
-      </div>
-      <div class="stat-card stat-investigating">
-        <span class="stat-value" id="statInvestigating">0</span>
-        <span class="stat-label">تحت التحقيق</span>
-      </div>
-      <div class="stat-card stat-done">
-        <span class="stat-value" id="statDone">0</span>
-        <span class="stat-label">منتهي</span>
-      </div>
-    </div>
-    <div class="card dashboard-header">
-      <h2>البلاغات</h2>
-      <p class="dashboard-desc">عرض شبيه بالشات – جديد، قديم، محلول أو لا</p>
-      <div class="dashboard-toolbar">
-        <div class="search-box">
-          <input type="text" id="searchInput" placeholder="بحث في البلاغات...">
-        </div>
-        <div class="filter-bar">
-          <button class="btn btn-outline filter-btn active" data-filter="all">الكل</button>
-          <button class="btn btn-outline filter-btn" data-filter="new">جديد</button>
-          <button class="btn btn-outline filter-btn" data-filter="investigating">تحت التحليل</button>
-          <button class="btn btn-outline filter-btn" data-filter="solved">محلول / غير محلول</button>
-        </div>
-      </div>
-    </div>
-    <div class="reports-chat-view" id="reportsList">
-      <!-- عرض البلاغات كرسائل/بطاقات شبيهة بالشات -->
-    </div>
-  </main>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="assets/images/Logo.png" alt="الشعار">
+    <h1>لوحة المحقق</h1>
+    <p *ngIf="user" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">المحقق: {{ user.fullName }}</p>
+  </div>
 
-  <script src="static/js/theme.js"></script>
-  <script src="static/js/config.js"></script>
-  <script src="static/js/auth.js"></script>
-  <script src="static/js/notifications.js"></script>
-  <script src="static/js/investigator.js"></script>
-</body>
-</html>
+  <button type="button" class="theme-toggle" (click)="toggleTheme()" style="margin-bottom: 16px; width: 100%;">
+    <span>{{ isDarkMode ? '☀️' : '🌙' }}</span>
+    <span>{{ isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن' }}</span>
+  </button>
+
+  <nav class="sidebar-nav">
+    <a routerLink="/investigator" class="active">البلاغات</a>
+    <a routerLink="/chat">التواصل</a>
+    <a routerLink="/admin">الإدارة</a>
+    <a routerLink="/analysis">حالة النموذج والتحليل</a>
+    <a href="#" (click)="logout($event)">تسجيل الخروج</a>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <!-- البطاقات الإحصائية القابلة للضغط والانتقال التلقائي -->
+  <div class="stats-cards">
+    <div class="stat-card" (click)="setFilter('all', true)" style="cursor: pointer;" [style.outline]="activeFilter === 'all' ? '2px solid var(--tech-blue)' : 'none'">
+      <span class="stat-value">{{ statTotal }}</span>
+      <span class="stat-label">إجمالي البلاغات</span>
+    </div>
+    <div class="stat-card stat-new" (click)="setFilter('new', true)" style="cursor: pointer; border-top: 4px solid #ef4444;" [style.outline]="activeFilter === 'new' ? '2px solid #ef4444' : 'none'">
+      <span class="stat-value" style="color: #ef4444;">{{ statNew }}</span>
+      <span class="stat-label">جديد / قيد الانتظار</span>
+    </div>
+    <div class="stat-card stat-investigating" (click)="setFilter('investigating', true)" style="cursor: pointer; border-top: 4px solid #f59e0b;" [style.outline]="activeFilter === 'investigating' ? '2px solid #f59e0b' : 'none'">
+      <span class="stat-value" style="color: #f59e0b;">{{ statInvestigating }}</span>
+      <span class="stat-label">تحت التحقيق</span>
+    </div>
+    <div class="stat-card stat-done" (click)="setFilter('solved', true)" style="cursor: pointer; border-top: 4px solid #10b981;" [style.outline]="activeFilter === 'solved' ? '2px solid #10b981' : 'none'">
+      <span class="stat-value" style="color: #10b981;">{{ statDone }}</span>
+      <span class="stat-label">منتهي</span>
+    </div>
+  </div>
+
+  <div class="card dashboard-header" id="reportsSection">
+    <h2>البلاغات</h2>
+    <p class="dashboard-desc">عرض شبيه بالشات - جديد، قديم، محلول أو لا</p>
+
+    <div class="dashboard-toolbar">
+      <div class="search-box">
+        <input type="text" [(ngModel)]="searchQuery" (input)="applyFilters()" placeholder="بحث في البلاغات...">
+      </div>
+      <div class="filter-tabs">
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'all'" (click)="setFilter('all')">الكل</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'new'" (click)="setFilter('new')">جديد</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'investigating'" (click)="setFilter('investigating')">تحت التحليل</button>
+        <button type="button" class="btn btn-outline filter-btn" [class.active]="activeFilter === 'solved'" (click)="setFilter('solved')">محلول / منتهي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reports-chat-view">
+    <div *ngIf="filteredReports.length === 0" class="card" style="text-align: center; color: var(--text-secondary);">
+      لا توجد بلاغات مطابقة للبحث أو الفلتر الحالي.
+    </div>
+
+    <!-- البطاقة الكبيرة تتلون حدودها وخلفيتها الخفيفة حسب الحالة -->
+    <div *ngFor="let rep of filteredReports" class="card"
+         style="margin-bottom: 14px; transition: all 0.25s ease;"
+         [style.borderRight]="'6px solid ' + getStatusColor(rep.status)">
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <strong style="font-size: 1.1rem; color: var(--tech-blue);">{{ rep.reportType }}</strong>
+          <!-- شارة تصنيف الخطورة (خطر / متوسط / عادي) -->
+          <span style="padding: 3px 10px; border-radius: 6px; color: #fff; font-size: 0.8rem; font-weight: bold;"
+                [style.background]="getPriorityColor(rep)">
+            {{ getPriorityLabel(rep) }}
+          </span>
+          <span style="font-size: 0.85rem; color: var(--text-secondary);">{{ rep.residencyInfo }}</span>
+        </div>
+
+        <!-- الشارة الصغيرة تتلون (أحمر / أصفر / أخضر) حسب الحالة -->
+        <span class="badge"
+              style="padding: 5px 14px; border-radius: 8px; color: #fff; font-weight: bold;"
+              [style.background]="getStatusColor(rep.status)">
+          {{ rep.status || 'قيد الانتظار' }}
+        </span>
+      </div>
+
+      <p style="margin-bottom: 10px; line-height: 1.6;">{{ rep.description }}</p>
+
+      <div style="display: flex; gap: 16px; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 14px; flex-wrap: wrap;">
+        <span *ngIf="rep.financialAmount > 0">💰 المبلغ: <strong>{{ rep.financialAmount }} ريال</strong></span>
+        <span *ngIf="rep.notes">🔗 حساب/رابط المبتز: <strong>{{ rep.notes }}</strong></span>
+      </div>
+
+      <!-- أزرار تغيير الحالة بألوانها المميزة -->
+      <div style="display: flex; gap: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; flex-wrap: wrap;">
+        <button type="button" class="btn"
+                style="border: 1px solid #ef4444; font-weight: bold;"
+                [style.background]="(!rep.status || rep.status === 'قيد الانتظار') ? '#ef4444' : 'transparent'"
+                [style.color]="(!rep.status || rep.status === 'قيد الانتظار') ? '#fff' : '#ef4444'"
+                (click)="changeStatus(rep, 'قيد الانتظار')">
+          قيد الانتظار
+        </button>
+
+        <button type="button" class="btn"
+                style="border: 1px solid #f59e0b; font-weight: bold;"
+                [style.background]="rep.status === 'تحت التحقيق' ? '#f59e0b' : 'transparent'"
+                [style.color]="rep.status === 'تحت التحقيق' ? '#000' : '#f59e0b'"
+                (click)="changeStatus(rep, 'تحت التحقيق')">
+          بدء التحقيق
+        </button>
+
+        <button type="button" class="btn"
+                style="border: 1px solid #10b981; font-weight: bold;"
+                [style.background]="rep.status === 'منتهي' ? '#10b981' : 'transparent'"
+                [style.color]="rep.status === 'منتهي' ? '#fff' : '#10b981'"
+                (click)="changeStatus(rep, 'منتهي')">
+          إغلاق البلاغ (منتهي)
+        </button>
+      </div>
+    </div>
+  </div>
+</main>

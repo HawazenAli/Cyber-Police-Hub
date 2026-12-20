@@ -17,19 +17,41 @@ namespace CPH.Api.Controllers
 
         // 1. تسجيل حساب جديد (Register)
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] User newUser)
+        public async Task<IActionResult> Register([FromBody] RegisterDto request)
         {
-            if (await _context.Users.AnyAsync(u => u.Email == newUser.Email))
+            if (await _context.Users.AnyAsync(u => u.Email == request.Email))
             {
                 return BadRequest(new { message = "البريد الإلكتروني مسجل مسبقاً" });
             }
 
-            if (string.IsNullOrEmpty(newUser.UserId))
+            var newUser = new User
             {
-                newUser.UserId = Guid.NewGuid().ToString();
+                UserId = Guid.NewGuid().ToString(),
+                FullName = request.FullName,
+                Email = request.Email,
+                PasswordHash = request.PasswordHash,
+                UserType = request.UserType,
+                ResidencyStatus = request.ResidencyStatus,
+                NationalId = request.NationalId,
+                IqamaNumber = request.IqamaNumber,
+                CreatedAt = DateTime.UtcNow
+            };
+
+          _context.Users.Add(newUser);
+
+            if (request.UserType == "investigator")
+            {
+                var investigator = new Investigator
+                {
+                    InvestigatorId = Guid.NewGuid().ToString(),
+                    UserId = newUser.UserId,
+                    BadgeNumber = request.BadgeNumber ?? "INV-000",
+                    Department = request.Department ?? "الأدلة الرقمية",
+                    CasesSolved = 0
+                };
+                _context.Investigators.Add(investigator);
             }
 
-            _context.Users.Add(newUser);
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "تم إنشاء الحساب بنجاح", userId = newUser.UserId, userType = newUser.UserType });
@@ -55,6 +77,19 @@ namespace CPH.Api.Controllers
                 userType = user.UserType
             });
         }
+    }
+
+    public class RegisterDto
+    {
+        public string FullName { get; set; } = null!;
+        public string Email { get; set; } = null!;
+        public string PasswordHash { get; set; } = null!;
+        public string UserType { get; set; } = "victim";
+        public string? ResidencyStatus { get; set; }
+        public string? NationalId { get; set; }
+        public string? IqamaNumber { get; set; }
+        public string? BadgeNumber { get; set; }
+        public string? Department { get; set; }
     }
 
     public class LoginRequest

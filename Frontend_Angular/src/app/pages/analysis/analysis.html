@@ -1,1 +1,135 @@
-<p>analysis works!</p>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="assets/images/Logo.png" alt="الشعار">
+    <h1>صفحة التحليل</h1>
+  </div>
+
+  <button type="button" class="theme-toggle" (click)="toggleTheme()" style="margin-bottom: 16px; width: 100%;">
+    <span>{{ isDarkMode ? '☀️' : '🌙' }}</span>
+    <span>{{ isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن' }}</span>
+  </button>
+
+  <nav class="sidebar-nav">
+    <a routerLink="/investigator">رجوع للوحة المحقق</a>
+    <a routerLink="/chat">التواصل</a>
+    <a routerLink="/admin">الإدارة</a>
+    <a href="#" (click)="logout($event)">تسجيل الخروج</a>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <!-- نموذج الذكاء الاصطناعي المدرب -->
+  <div class="card ai-model-card">
+    <div class="ai-model-header">
+      <span class="ai-model-badge" style="background: var(--tech-blue); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem;">نموذج الذكاء الاصطناعي المدرب (نشط ✅)</span>
+      <h2 style="margin-top: 8px;">التحليل الذكي الآلي</h2>
+      <p>تحليل تلقائي يعتمد على نماذج مدربة لكشف التزييف، تحليل الأسلوب، ورصد التهديدات</p>
+    </div>
+
+    <div class="form-row" style="margin-top: 12px;">
+      <label>ربط التحليل ببلاغ محدد:</label>
+      <select [(ngModel)]="selectedReportId">
+        <option *ngFor="let rep of reports" [value]="rep.reportId">
+          {{ rep.reportType }} - {{ rep.description | slice:0:45 }}...
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- أدوات المحقق -->
+  <div class="card analysis-tools-card">
+    <h2>نموذج التحليل - أدوات المحقق</h2>
+    <p class="tools-desc">قم بتشغيل أدوات التحليل على بيانات البلاغ أو أدخل بيانات جديدة</p>
+
+    <div class="analysis-tabs" style="display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0;">
+      <button type="button" class="btn" [ngClass]="activeToolTab === 'link' ? 'btn-primary' : 'btn-outline'" (click)="activeToolTab = 'link'">تحليل الرابط</button>
+      <button type="button" class="btn" [ngClass]="activeToolTab === 'account' ? 'btn-primary' : 'btn-outline'" (click)="activeToolTab = 'account'">تحليل الحساب</button>
+      <button type="button" class="btn" [ngClass]="activeToolTab === 'image' ? 'btn-primary' : 'btn-outline'" (click)="activeToolTab = 'image'">كشف الديب فيك / الصور</button>
+      <button type="button" class="btn" [ngClass]="activeToolTab === 'stylometry' ? 'btn-primary' : 'btn-outline'" (click)="activeToolTab = 'stylometry'">التحليل الأسلوبي</button>
+      <button type="button" class="btn" [ngClass]="activeToolTab === 'reverse' ? 'btn-primary' : 'btn-outline'" (click)="activeToolTab = 'reverse'">البحث العكسي</button>
+    </div>
+
+    <!-- 1. تحليل الرابط -->
+    <div *ngIf="activeToolTab === 'link'">
+      <h3>تحليل الرابط فوراً</h3>
+      <p>تتبع مصدر الرابط: دولة السيرفر، VPN، القوائم السوداء</p>
+      <div class="form-row">
+        <input type="text" [(ngModel)]="linkInput" placeholder="https://... أو رابط الموقع">
+        <button type="button" class="btn btn-primary" (click)="analyzeLink()">تشغيل التحليل</button>
+      </div>
+    </div>
+
+    <!-- 2. تحليل الحساب -->
+    <div *ngIf="activeToolTab === 'account'">
+      <h3>تحليل هوية الحساب</h3>
+      <p>تاريخ الإنشاء، تغييرات اليوزر، المتابعين (بوتات أم حقيقيون)</p>
+      <div class="form-row">
+        <input type="text" [(ngModel)]="accountUsername" placeholder="@username أو اسم المستخدم">
+        <select [(ngModel)]="accountPlatform">
+          <option value="إنستقرام">إنستقرام</option>
+          <option value="سناب شات">سناب شات</option>
+          <option value="تيك توك">تيك توك</option>
+          <option value="تويتر">تويتر</option>
+          <option value="تيليجرام">تيليجرام</option>
+        </select>
+        <button type="button" class="btn btn-primary" (click)="analyzeAccount()">تشغيل التحليل</button>
+      </div>
+    </div>
+
+    <!-- 3. كشف التزييف العميق -->
+    <div *ngIf="activeToolTab === 'image'">
+      <h3>كشف التزييف (Deepfake) واستخراج EXIF</h3>
+      <p>تحليل البكسلات للتأكد من صحة الصورة، استخراج البيانات المخفية</p>
+      <div class="form-row">
+        <input type="file" accept="image/*" (change)="onFileSelected($event)">
+        <button type="button" class="btn btn-primary" (click)="analyzeImage()">تشغيل التحليل</button>
+      </div>
+    </div>
+
+    <!-- 4. التحليل الأسلوبي -->
+    <div *ngIf="activeToolTab === 'stylometry'">
+      <h3>تحليل أسلوب الكلام (Stylometry)</h3>
+      <p>اللهجة، الكلمات المتكررة، الأخطاء الإملائية - ربط القضايا المتشابهة</p>
+      <div class="form-row">
+        <textarea [(ngModel)]="stylometryInput" rows="4" placeholder="الصق النص المستخرج من صور المحادثة هنا..."></textarea>
+        <button type="button" class="btn btn-primary" (click)="analyzeStylometry()">تشغيل التحليل</button>
+      </div>
+    </div>
+
+    <!-- 5. البحث العكسي -->
+    <div *ngIf="activeToolTab === 'reverse'">
+      <h3>البحث العكسي عن الصور</h3>
+      <p>البحث عن صورة البروفايل في منصات التواصل</p>
+      <div class="form-row">
+        <input type="file" accept="image/*" (change)="onFileSelected($event)">
+        <button type="button" class="btn btn-primary" (click)="analyzeReverseImage()">تشغيل البحث</button>
+      </div>
+    </div>
+
+    <!-- نتيجة التحليل الفورية -->
+    <div *ngIf="currentResult" class="card" style="margin-top: 16px; border-right: 5px solid #10b981; background: rgba(16, 185, 129, 0.08);">
+      <strong>نتيجة التحليل (نسبة الثقة: {{ currentConfidence }}%):</strong>
+      <p style="margin-top: 6px;">{{ currentResult }}</p>
+    </div>
+  </div>
+
+  <!-- نتائج التحليل المحفوظة -->
+  <div class="card">
+    <h2>نتائج التحليل المحفوظة ({{ savedAnalyses.length }})</h2>
+    <div *ngIf="savedAnalyses.length === 0" style="color: var(--text-secondary);">لا توجد نتائج تحليل محفوظة بعد.</div>
+    <div *ngFor="let item of savedAnalyses" style="padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+      <div style="display: flex; justify-content: space-between;">
+        <strong style="color: var(--tech-blue);">{{ item.analysisType }}</strong>
+        <span style="color: #10b981; font-weight: bold;">نسبة الثقة: {{ item.confidenceScore }}%</span>
+      </div>
+      <p style="margin-top: 6px;">{{ item.result }}</p>
+    </div>
+  </div>
+
+  <!-- التقرير الجنائي الآلي -->
+  <div class="card">
+    <h2>التقرير الجنائي الآلي</h2>
+    <p>تحميل أو طباعة تقرير PDF كامل يحتوي على جميع نتائج التحليل</p>
+    <button type="button" class="btn btn-primary" (click)="printReport()">تحميل / طباعة التقرير الجنائي PDF</button>
+  </div>
+</main>

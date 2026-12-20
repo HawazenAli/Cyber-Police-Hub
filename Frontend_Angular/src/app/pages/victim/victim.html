@@ -1,1 +1,128 @@
-<p>victim works!</p>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="assets/images/Logo.png" alt="الشعار">
+    <h1>بوابة الضحية</h1>
+    <p *ngIf="user" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px;">مرحباً، {{ user.fullName }}</p>
+  </div>
+
+  <button type="button" class="theme-toggle" (click)="toggleTheme()" style="margin-bottom: 16px; width: 100%;">
+    <span>{{ isDarkMode ? '☀️' : '🌙' }}</span>
+    <span>{{ isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن' }}</span>
+  </button>
+
+  <nav class="sidebar-nav">
+    <a href="#" [class.active]="activeTab === 'new'" (click)="switchTab('new', $event)">تقديم بلاغ جديد</a>
+    <a href="#" [class.active]="activeTab === 'list'" (click)="switchTab('list', $event)">متابعة بلاغاتي ({{ reports.length }})</a>
+    <a routerLink="/chat">التواصل مع المحقق</a>
+    <a href="#" (click)="logout($event)">تسجيل الخروج</a>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <!-- التبويب الأول: تقديم بلاغ جديد -->
+  <div class="card" *ngIf="activeTab === 'new'">
+    <div class="card-header-flex">
+      <h2>تقديم بلاغ جديد</h2>
+      <span class="quick-tip">املأ جميع الحقول بدقة لتسريع التحليل</span>
+    </div>
+
+    <div *ngIf="alertMessage && isError" class="alert" style="color: #ff4d4d; margin-bottom: 15px; font-weight: bold;">
+      {{ alertMessage }}
+    </div>
+
+    <form (ngSubmit)="submitReport()">
+      <div class="form-row">
+        <label>نوع البلاغ</label>
+        <select name="report_type" [(ngModel)]="newReport.reportType">
+          <option value="ابتزاز إلكتروني">ابتزاز إلكتروني</option>
+          <option value="احتيال مالي">احتيال مالي</option>
+        </select>
+      </div>
+
+      <!-- خيار البرنامج الاختياري -->
+      <div class="form-row">
+        <label>البرنامج الذي تم فيه الابتزاز / الاحتيال (اختياري)</label>
+        <select name="platform" [(ngModel)]="newReport.platform">
+          <option value="">-- اختر البرنامج (اختياري) --</option>
+          <option value="إنستقرام">إنستقرام (Instagram)</option>
+          <option value="سناب شات">سناب شات (Snapchat)</option>
+          <option value="تيك توك">تيك توك (TikTok)</option>
+          <option value="واتساب">واتساب (WhatsApp)</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+      </div>
+
+      <!-- خانة تظهر تلقائياً عند اختيار "أخرى" -->
+      <div class="form-row" *ngIf="newReport.platform === 'أخرى'">
+        <label>اذكر اسم البرنامج</label>
+        <input type="text" name="other_platform" [(ngModel)]="newReport.otherPlatform" placeholder="اكتب اسم التطبيق أو الموقع هنا...">
+      </div>
+
+      <div class="form-row">
+        <label>وصف البلاغ</label>
+        <textarea name="description" [(ngModel)]="newReport.description" rows="4" required placeholder="صف التفاصيل..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <label>المبلغ المأخوذ/المطالب به (ريال)</label>
+        <input type="number" name="financial_amount" [(ngModel)]="newReport.financialAmount" min="0" step="0.01" placeholder="0">
+      </div>
+
+      <div class="form-row">
+        <label>الإقامة</label>
+        <select name="residency_status" [(ngModel)]="newReport.residencyStatus">
+          <option value="سعودي">سعودي</option>
+          <option value="غير سعودي">غير سعودي</option>
+        </select>
+      </div>
+
+      <div class="form-row" *ngIf="newReport.residencyStatus === 'غير سعودي'">
+        <label>رقم الإقامة <span class="required">*</span></label>
+        <input type="text" name="iqama_number" [(ngModel)]="newReport.iqamaNumber" placeholder="إجباري لغير السعوديين">
+      </div>
+
+      <div class="form-row">
+        <label>رابط أو حساب المبتز</label>
+        <input type="text" name="suspect_link" [(ngModel)]="newReport.suspectLink" placeholder="رابط أو @username">
+      </div>
+
+      <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'جاري الإرسال...' : 'تقديم البلاغ' }}
+      </button>
+    </form>
+  </div>
+
+  <!-- التبويب الثاني: متابعة بلاغاتي -->
+  <div class="card" *ngIf="activeTab === 'list'">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h2>متابعة بلاغاتي</h2>
+      <button type="button" class="btn btn-primary" (click)="switchTab('new', $event)">+ بلاغ جديد</button>
+    </div>
+
+    <div *ngIf="alertMessage && !isError" class="alert" style="color: #2ecc71; margin-bottom: 15px; font-weight: bold;">
+      {{ alertMessage }}
+    </div>
+
+    <p class="status-desc">تظهر هنا نفس الحالة المسجلة في النظام: <strong>قيد الانتظار</strong>، <strong>تحت التحقيق</strong>، <strong>منتهي</strong>.</p>
+
+    <div *ngIf="reports.length === 0" style="padding: 24px; text-align: center; color: var(--text-secondary);">
+      لا توجد بلاغات مسجلة حتى الآن.
+    </div>
+
+    <div class="reports-list" *ngIf="reports.length > 0">
+      <div *ngFor="let rep of reports" class="card" style="margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.1);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <strong style="font-size: 1.05rem;">{{ rep.reportType }}</strong>
+          <span class="badge" style="padding: 4px 12px; border-radius: 6px; background: var(--tech-blue); color: #fff; font-size: 0.85rem;">
+            {{ rep.status || 'قيد الانتظار' }}
+          </span>
+        </div>
+        <p style="margin-bottom: 8px;">{{ rep.description }}</p>
+        <div style="display: flex; gap: 16px; font-size: 0.85rem; color: var(--text-secondary);">
+          <span *ngIf="rep.financialAmount > 0">المبلغ: {{ rep.financialAmount }} ريال</span>
+          <span *ngIf="rep.notes">{{ rep.notes }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
