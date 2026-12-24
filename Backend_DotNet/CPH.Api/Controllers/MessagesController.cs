@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CPH.Api.Models;
+﻿using Microsoft.AspNetCore.Mvc;
+using CPH.Domain.Entities;
+using CPH.Domain.Interfaces;
 
 namespace CPH.Api.Controllers
 {
@@ -8,39 +8,27 @@ namespace CPH.Api.Controllers
     [ApiController]
     public class MessagesController : ControllerBase
     {
-        private readonly CphDbContext _context;
+        private readonly IMessageService _messageService;
 
-        public MessagesController(CphDbContext context)
+        public MessagesController(IMessageService messageService)
         {
-            _context = context;
+            _messageService = messageService;
         }
 
-        // جلب رسائل بلاغ محدد
         [HttpGet("{reportId}")]
         public async Task<ActionResult<IEnumerable<ChatMessage>>> GetMessages(string reportId)
         {
-            return await _context.ChatMessages
-                .Where(m => m.ReportId == reportId)
-                .OrderBy(m => m.SentAt)
-                .ToListAsync();
+            var messages = await _messageService.GetMessagesByReportIdAsync(reportId);
+            return Ok(messages);
         }
 
-        // إرسال رسالة جديدة
         [HttpPost]
         public async Task<IActionResult> SendMessage([FromBody] SendMessageDto request)
         {
-            var msg = new ChatMessage
-            {
-                MessageId = Guid.NewGuid().ToString(),
-                ReportId = request.ReportId,
-                SenderId = request.SenderId,
-                MessageText = request.MessageText,
-                ReadStatus = 0,
-                SentAt = DateTime.UtcNow
-            };
-
-            _context.ChatMessages.Add(msg);
-            await _context.SaveChangesAsync();
+            var msg = await _messageService.SendMessageAsync(
+                request.ReportId,
+                request.SenderId,
+                request.MessageText);
 
             return Ok(msg);
         }

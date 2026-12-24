@@ -1,8 +1,9 @@
-ï»¿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
-namespace CPH.Api.Models;
+using CPH.Domain.Entities;
+namespace CPH.Data;
 
 public partial class CphDbContext : DbContext
 {
@@ -234,12 +235,12 @@ public partial class CphDbContext : DbContext
             entity.Property(e => e.InvestigatorId).HasColumnName("investigator_id");
             entity.Property(e => e.Notes).HasColumnName("notes");
             entity.Property(e => e.Priority)
-                .HasDefaultValue("Ù…ØªÙˆØ³Ø·")
+                .HasDefaultValue("ãÊæÓØ")
                 .HasColumnName("priority");
             entity.Property(e => e.ReportType).HasColumnName("report_type");
             entity.Property(e => e.ResidencyInfo).HasColumnName("residency_info");
             entity.Property(e => e.Status)
-                .HasDefaultValue("Ù‚ÙŠØ¯ Ø§Ù„Ø§Ù†ØªØ¸Ø§Ø±")
+                .HasDefaultValue("ÞíÏ ÇáÇäÊÙÇÑ")
                 .HasColumnName("status");
             entity.Property(e => e.SubmittedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")

@@ -1,18 +1,27 @@
-using Microsoft.EntityFrameworkCore;
-using CPH.Api.Models;
+﻿using Microsoft.EntityFrameworkCore;
+using CPH.Data;
+using CPH.Domain.Interfaces;
+using CPH.Repositories;
+using CPH.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// إضافة المتحكمات (Controllers)
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ربط قاعدة بيانات SQLite
+// SQLite
 builder.Services.AddDbContext<CphDbContext>(options =>
     options.UseSqlite("Data Source=cph.db"));
 
-// السماح لـ Angular بالاتصال بالباك إند (CORS)
+// Dependency Injection
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAnalysisService, AnalysisService>();
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+// CORS for Angular
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
@@ -21,7 +30,6 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// تفعيل واجهة Swagger لاختبار الـ API
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -33,3 +41,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+
+

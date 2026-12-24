@@ -15,4 +15,10 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CPH.Domain\CPH.Domain.csproj" />
+    <ProjectReference Include="..\CPH.Services\CPH.Services.csproj" />
+    <ProjectReference Include="..\CPH.Data\CPH.Data.csproj" />
+  </ItemGroup>
+
 </Project>

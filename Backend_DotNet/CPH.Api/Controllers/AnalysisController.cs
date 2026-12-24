@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CPH.Api.Models;
+﻿using Microsoft.AspNetCore.Mvc;
+using CPH.Domain.Entities;
+using CPH.Domain.Interfaces;
 
 namespace CPH.Api.Controllers
 {
@@ -8,49 +8,36 @@ namespace CPH.Api.Controllers
     [ApiController]
     public class AnalysisController : ControllerBase
     {
-        private readonly CphDbContext _context;
+        private readonly IAnalysisService _analysisService;
 
-        public AnalysisController(CphDbContext context)
+        public AnalysisController(IAnalysisService analysisService)
         {
-            _context = context;
+            _analysisService = analysisService;
         }
 
-        // جلب قائمة المحققين لصفحة الإدارة
         [HttpGet("investigators")]
         public async Task<IActionResult> GetInvestigators()
         {
-            var list = await _context.Users
-                .Where(u => u.UserType == "investigator")
-                .Select(u => new { u.UserId, u.FullName, u.Email })
-                .ToListAsync();
+            var list = await _analysisService.GetInvestigatorsAsync();
             return Ok(list);
         }
 
-        // جلب نتائج التحليل المحفوظة
         [HttpGet]
         public async Task<ActionResult<IEnumerable<AiAnalysis>>> GetAnalyses()
         {
-            return await _context.AiAnalyses
-                .OrderByDescending(a => a.CreatedAt)
-                .ToListAsync();
+            var analyses = await _analysisService.GetAllAnalysesAsync();
+            return Ok(analyses);
         }
 
-        // حفظ نتيجة تحليل جديدة
         [HttpPost]
         public async Task<IActionResult> SaveAnalysis([FromBody] SaveAnalysisDto request)
         {
-            var item = new AiAnalysis
-            {
-                AnalysisId = Guid.NewGuid().ToString(),
-                ReportId = request.ReportId,
-                AnalysisType = request.AnalysisType,
-                ConfidenceScore = request.ConfidenceScore,
-                Result = request.Result,
-                CreatedAt = DateTime.UtcNow
-            };
+            var item = await _analysisService.SaveAnalysisAsync(
+                request.ReportId,
+                request.AnalysisType,
+                request.ConfidenceScore,
+                request.Result);
 
-            _context.AiAnalyses.Add(item);
-            await _context.SaveChangesAsync();
             return Ok(item);
         }
     }

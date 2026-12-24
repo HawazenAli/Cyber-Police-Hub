@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CPH.Api.Models;
+﻿using Microsoft.AspNetCore.Mvc;
+using CPH.Domain.Entities;
+using CPH.Domain.Interfaces;
 
 namespace CPH.Api.Controllers
 {
@@ -8,41 +8,30 @@ namespace CPH.Api.Controllers
     [ApiController]
     public class ReportsController : ControllerBase
     {
-        private readonly CphDbContext _context;
+        private readonly IReportService _reportService;
 
-        public ReportsController(CphDbContext context)
+        public ReportsController(IReportService reportService)
         {
-            _context = context;
+            _reportService = reportService;
         }
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Report>>> GetReports()
         {
-            return await _context.Reports
-                .OrderByDescending(r => r.SubmittedAt)
-                .ToListAsync();
+            var reports = await _reportService.GetAllReportsAsync();
+            return Ok(reports);
         }
 
         [HttpPost]
         public async Task<IActionResult> CreateReport([FromBody] CreateReportDto request)
         {
-            var report = new Report
-            {
-                ReportId = Guid.NewGuid().ToString(),
-                UserId = request.UserId,
-                ReportType = request.ReportType,
-                Description = request.Description,
-                FinancialAmount = request.FinancialAmount,
-                ResidencyInfo = request.ResidencyInfo,
-                Notes = request.SuspectLink,
-                Status = "قيد الانتظار",
-                Priority = "متوسطة",
-                CaseStage = "جديد",
-                SubmittedAt = DateTime.UtcNow
-            };
-
-            _context.Reports.Add(report);
-            await _context.SaveChangesAsync();
+            var report = await _reportService.CreateReportAsync(
+                request.UserId,
+                request.ReportType,
+                request.Description,
+                request.FinancialAmount,
+                request.ResidencyInfo,
+                request.SuspectLink);
 
             return Ok(report);
         }
@@ -50,27 +39,22 @@ namespace CPH.Api.Controllers
         [HttpPut("{id}/status")]
         public async Task<IActionResult> UpdateStatus(string id, [FromBody] UpdateStatusDto request)
         {
-            var report = await _context.Reports.FindAsync(id);
+            var report = await _reportService.UpdateStatusAsync(id, request.Status);
             if (report == null) return NotFound(new { message = "البلاغ غير موجود" });
-
-            report.Status = request.Status;
-            await _context.SaveChangesAsync();
             return Ok(report);
         }
 
-        // تحديث كامل من صفحة الإدارة (الحالة + مرحلة القضية + الملاحظات + المحقق)
         [HttpPut("{id}/admin")]
         public async Task<IActionResult> UpdateAdminDetails(string id, [FromBody] AdminUpdateDto request)
         {
-            var report = await _context.Reports.FindAsync(id);
+            var report = await _reportService.UpdateAdminDetailsAsync(
+                id,
+                request.Status,
+                request.CaseStage,
+                request.Notes,
+                request.InvestigatorId);
+
             if (report == null) return NotFound(new { message = "البلاغ غير موجود" });
-
-            if (!string.IsNullOrEmpty(request.Status)) report.Status = request.Status;
-            if (request.CaseStage != null) report.CaseStage = request.CaseStage;
-            if (request.Notes != null) report.Notes = request.Notes;
-            if (request.InvestigatorId != null) report.InvestigatorId = request.InvestigatorId;
-
-            await _context.SaveChangesAsync();
             return Ok(report);
         }
     }

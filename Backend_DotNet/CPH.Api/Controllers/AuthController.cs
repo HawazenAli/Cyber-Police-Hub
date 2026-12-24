@@ -1,6 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CPH.Api.Models;
+﻿using Microsoft.AspNetCore.Mvc;
+using CPH.Domain.Interfaces;
 
 namespace CPH.Api.Controllers
 {
@@ -8,62 +7,39 @@ namespace CPH.Api.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly CphDbContext _context;
+        private readonly IAuthService _authService;
 
-        public AuthController(CphDbContext context)
+        public AuthController(IAuthService authService)
         {
-            _context = context;
+            _authService = authService;
         }
 
-        // 1. تسجيل حساب جديد (Register)
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto request)
         {
-            if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            var (success, message, user) = await _authService.RegisterAsync(
+                request.FullName,
+                request.Email,
+                request.PasswordHash,
+                request.UserType,
+                request.ResidencyStatus,
+                request.NationalId,
+                request.IqamaNumber,
+                request.BadgeNumber,
+                request.Department);
+
+            if (!success)
             {
-                return BadRequest(new { message = "البريد الإلكتروني مسجل مسبقاً" });
+                return BadRequest(new { message });
             }
 
-            var newUser = new User
-            {
-                UserId = Guid.NewGuid().ToString(),
-                FullName = request.FullName,
-                Email = request.Email,
-                PasswordHash = request.PasswordHash,
-                UserType = request.UserType,
-                ResidencyStatus = request.ResidencyStatus,
-                NationalId = request.NationalId,
-                IqamaNumber = request.IqamaNumber,
-                CreatedAt = DateTime.UtcNow
-            };
-
-          _context.Users.Add(newUser);
-
-            if (request.UserType == "investigator")
-            {
-                var investigator = new Investigator
-                {
-                    InvestigatorId = Guid.NewGuid().ToString(),
-                    UserId = newUser.UserId,
-                    BadgeNumber = request.BadgeNumber ?? "INV-000",
-                    Department = request.Department ?? "الأدلة الرقمية",
-                    CasesSolved = 0
-                };
-                _context.Investigators.Add(investigator);
-            }
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "تم إنشاء الحساب بنجاح", userId = newUser.UserId, userType = newUser.UserType });
+            return Ok(new { message, userId = user!.UserId, userType = user.UserType });
         }
 
-        // 2. تسجيل الدخول (Login)
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == request.Email && u.PasswordHash == request.Password);
-
+            var user = await _authService.LoginAsync(request.Email, request.Password);
             if (user == null)
             {
                 return Unauthorized(new { message = "البريد الإلكتروني أو كلمة المرور غير صحيحة" });
